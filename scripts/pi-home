@@ -1,0 +1,175 @@
+
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+APP="/opt/pi-home"
+BACKUPS="/var/backups/pi-home"
+SERVICE="pi-home"
+CONFIG="/etc/pi-home/config.json"
+DROPIN="/etc/systemd/system/pi-home.service.d/prefix.conf"
+HOST="pihole.tail065bfd.ts.net"
+PORT=8081
+PREFIX="/pi-home"
+
+root() {
+    [[ $EUID -eq 0 ]] || {
+        echo "Run with sudo"
+        exit 1
+    }
+}
+
+backup() {
+    root
+    local dest="$BACKUPS/$(date +%Y%m%d-%H%M%S)"
+    install -d -m 700 "$dest"
+
+    [[ ! -d "$APP" ]] || cp -a "$APP" "$dest/app"
+    [[ ! -f "$DROPIN" ]] || {
+        mkdir -p "$dest/systemd"
+        cp -a "$DROPIN" "$dest/systemd/prefix.conf"
+    }
+    [[ ! -f "$CONFIG" ]] || {
+        mkdir -p "$dest/config"
+        cp -a "$CONFIG" "$dest/config/config.json"
+    }
+
+    echo "Backup: $dest"
+}
+
+deploy() {
+    root
+
+    [[ -f "$REPO/app.py" ]] || {
+        echo "Missing app.py"
+        exit 1
+    }
+
+    [[ -d "$REPO/static" ]] || exit 1
+
+    backup
+
+    install -d "$APP" "$APP/static"
+
+    install -m 644 "$REPO/app.py" "$APP/app.py"
+
+    rsync -a --delete \
+        "$REPO/static/" "$APP/static/"
+
+    install -d "$(dirname "$DROPIN")"
+
+    printf '[Service]\nEnvironment="PI_HOME_PREFIX=/pi-home"\n' \
+        > "$DROPIN"
+
+    systemctl daemon-reload
+    systemctl restart "$SERVICE"
+
+    systemctl is-active "$SERVICE"
+}
+
+health() {
+    local failed=0
+
+    check() {
+        local url="$1"
+        local code
+
+        code=$(curl -ksS --connect-timeout 5 \
+            -o /dev/null -w '%{http_code}' "$url" || true)
+
+        if [[ "$code" == "200" ]]; then
+            echo "OK   $url"
+        else
+            echo "FAIL $url ($code)"
+            failed=1
+        fi
+    }
+
+    echo "=== Local Flask ==="
+
+    for p in / /app.css /app.js \
+        /manifest.webmanifest /sw.js /api/session; do
+        check "http://127.0.0.1:$PORT$p"
+    done
+
+    echo
+    echo "=== Tailscale HTTPS ==="
+
+    for p in "$PREFIX/" "$PREFIX/app.css" \
+        "$PREFIX/app.js" "$PREFIX/manifest.webmanifest" \
+        "$PREFIX/sw.js" "$PREFIX/api/session"; do
+        check "https://$HOST$p"
+    done
+
+    echo
+    systemctl is-active "$SERVICE" || failed=1
+
+    return "$failed"
+}
+
+verify() {
+    echo "=== Pi-home ==="
+    systemctl status "$SERVICE" --no-pager || true
+
+    echo
+    echo "=== Service definition ==="
+    systemctl cat "$SERVICE"
+
+    echo
+    echo "=== Prefix configuration ==="
+    cat "$DROPIN" 2>/dev/null || true
+
+    echo
+    echo "=== Deployment ==="
+    ls -lah "$APP"
+    ls -lah "$APP/static"
+
+    echo
+    echo "=== Other services (read-only) ==="
+    systemctl is-active pihole-FTL || true
+    systemctl is-active tailscaled || true
+}
+
+restore() {
+    root
+    local source="${1:-}"
+
+    [[ -d "$source/app" ]] || {
+        echo "Usage: sudo $0 restore /var/backups/pi-home/TIMESTAMP"
+        exit 1
+    }
+
+    echo "Creating safety backup before restore..."
+    backup
+
+    systemctl stop "$SERVICE" || true
+    rm -rf "$APP"
+    cp -a "$source/app" "$APP"
+
+    if [[ -f "$source/systemd/prefix.conf" ]]; then
+        install -d "$(dirname "$DROPIN")"
+        cp -a "$source/systemd/prefix.conf" "$DROPIN"
+    fi
+
+    if [[ -f "$source/config/config.json" ]]; then
+        install -d -m 700 "$(dirname "$CONFIG")"
+        cp -a "$source/config/config.json" "$CONFIG"
+    fi
+
+    systemctl daemon-reload
+    systemctl start "$SERVICE"
+    systemctl status "$SERVICE" --no-pager
+}
+
+case "${1:-}" in
+    backup)  backup ;;
+    deploy)  deploy ;;
+    health)  health ;;
+    verify)  verify ;;
+    restore) restore "${2:-}" ;;
+    *)
+        echo "Usage: $0 {backup|deploy|health|verify|restore}"
+        exit 1
+        ;;
+esac
+
