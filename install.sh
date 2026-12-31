@@ -39,32 +39,15 @@ install -m 755 "$SRC/bin/pi-home" /usr/local/bin/pi-home
 chown -R root:root "$APP_DIR"
 chmod -R go-w "$APP_DIR"
 install -d -m 700 "$CONF_DIR"
-ok "Installed in $APP_DIR"
-
-b "3/6  Your files"
-STORAGE=/mnt/storage
-STORAGE_NAME=Storage
-if [[ -f "$ENV_FILE" ]]; then
-  STORAGE="$(sed -n 's/^PIHOME_STORAGE=//p' "$ENV_FILE")"
-  STORAGE_NAME="$(sed -n 's/^PIHOME_STORAGE_NAME=//p' "$ENV_FILE")"
-fi
-STORAGE="$(ask "Folder for the Files page:" "${STORAGE:-/mnt/storage}")"
-STORAGE_NAME="$(ask "What should the app call it?" "${STORAGE_NAME:-Storage}")"
-[[ -d "$STORAGE" ]] || warn "$STORAGE doesn't exist yet. Create or mount it, and the Files page will use it."
-REQUIRE_MOUNT=0
-if mountpoint -q "$STORAGE" 2>/dev/null; then REQUIRE_MOUNT=1; fi
 cat > "$ENV_FILE" <<EOF
 PIHOME_CONFIG=$CONF_DIR/config.json
-PIHOME_STORAGE=$STORAGE
-PIHOME_STORAGE_NAME=$STORAGE_NAME
-PIHOME_REQUIRE_MOUNT=$REQUIRE_MOUNT
 PIHOME_PORT=$PORT
 PYTHONUNBUFFERED=1
 EOF
 chmod 600 "$ENV_FILE"
-ok "Files page uses $STORAGE"
+ok "Installed in $APP_DIR"
 
-b "4/6  Your PIN"
+b "3/5  Your PIN"
 export PIHOME_CONFIG="$CONF_DIR/config.json"
 if python3 "$APP_DIR/app.py" has-pin; then
   keep="$(ask "You already have a PIN. Keep it? (y/n)" "y")"
@@ -73,7 +56,7 @@ else
   python3 "$APP_DIR/app.py" set-pin </dev/tty
 fi
 
-b "5/6  Starting Pi Home"
+b "4/5  Starting Pi Home"
 cat > "$SERVICE" <<EOF
 [Unit]
 Description=Pi Home dashboard
@@ -100,7 +83,7 @@ done
 curl -fsS "http://127.0.0.1:$PORT/api/ping" >/dev/null 2>&1 || fail "Pi Home didn't start. See what happened with:  pi-home logs"
 ok "Pi Home is running and starts by itself after every reboot"
 
-b "6/6  Your private link (Tailscale)"
+b "5/5  Your private link (Tailscale)"
 if ! command -v tailscale >/dev/null || ! tailscale status >/dev/null 2>&1; then
   warn "Tailscale isn't running, so there's no private link yet."
   warn "Install and log in to Tailscale, then run:  sudo tailscale serve --bg $PORT"

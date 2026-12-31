@@ -6,32 +6,21 @@
 
 <p align="center">
   A simple, private dashboard for your Raspberry Pi home server.<br>
-  Check its health, manage files, control ad blocking and restart or update it, from your phone, tablet or computer.
+  Check its health, control ad blocking and restart or update it, from your phone, tablet or computer.
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="820" alt="Pi Home dashboard on a computer">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/phone.png" width="260" alt="Pi Home on a phone">
-  &nbsp;&nbsp;
   <img src="docs/screenshots/lock.png" width="520" alt="PIN screen">
 </p>
 
 ## Features
 
 **Dashboard**
-- Live temperature, CPU, memory and storage, refreshed every 5 seconds
+- Live temperature, CPU, memory and system disk space, refreshed every 5 seconds
 - Server health at a glance, with alerts for overheating, low power, stopped services and full disks
-- Status of Pi-hole, Tailscale, Samba file sharing, the firewall and automatic updates (only the ones you have installed)
+- Status of Pi-hole, Tailscale, the firewall and automatic updates (only the ones you have installed)
 - Your Tailscale devices and whether they're online
 - Uptime, with Restart and Shut down buttons
-
-**Files**
-- Browse, upload, download, rename, delete and search the files in one folder of your choice
-- Drag and drop uploads on a computer
-- Works alongside Samba, so the same folder stays available in your file manager
 
 **Ad blocking (Pi-hole)**
 - Ads blocked today, blocked share and blocklist size
@@ -53,10 +42,9 @@
 
 - **Private by default.** The app only listens on `127.0.0.1`. It's reached through [Tailscale](https://tailscale.com), so only devices in your own Tailscale network can open it, over HTTPS. Nothing is exposed to the internet and no router setup is needed.
 - **PIN to open.** A 4 to 6 digit PIN, stored only as a salted PBKDF2 hash.
-- **PIN again for big actions.** Restart, Shut down, Install updates, restarting services and deleting files all ask for the PIN.
+- **PIN again for big actions.** Restart, Shut down, Install updates and restarting services all ask for the PIN.
 - **Lockout.** Five wrong PINs lock it for 5 minutes.
 - **Auto-lock.** Locks as soon as you leave the app, or after 1, 5 or 30 minutes. You choose in Settings.
-- **Contained file access.** The Files page can only reach the one folder you choose.
 - Strict browser security headers, and no third-party trackers.
 
 ## Requirements
@@ -64,7 +52,6 @@
 - Raspberry Pi running **Raspberry Pi OS** (Bookworm or newer), or another Debian-based system
 - **Tailscale**, installed and logged in on the Pi and on every device you want to use Pi Home from
 - Optional: **Pi-hole v6** for the Ad blocking page
-- Optional: **Samba** for file sharing, and an external drive for the Files page
 
 Pi Home itself uses about 30 to 50 MB of memory.
 
@@ -82,12 +69,11 @@ The installer will:
 
 1. Install Python and Flask if needed
 2. Copy the app to `/opt/pi-home`
-3. Ask which folder the Files page should use (default `/mnt/storage`) and what to call it
-4. Ask you to choose a PIN
-5. Start Pi Home and make it start on every boot
-6. Turn on a private HTTPS link with `tailscale serve`
+3. Ask you to choose a PIN
+4. Start Pi Home and make it start on every boot
+5. Turn on a private HTTPS link with `tailscale serve`
 
-If a `login.tailscale.com` link appears in step 6, open it and click **Enable** to turn on HTTPS certificates for your Tailscale network. The installer waits for you.
+If a `login.tailscale.com` link appears in step 5, open it and click **Enable** to turn on HTTPS certificates for your Tailscale network. The installer waits for you.
 
 When it's done, it prints your link, which looks like:
 
@@ -122,7 +108,7 @@ sudo bash install.sh
 | `sudo pi-home pin` | Set a new PIN, also if you forgot it |
 | `pi-home logs` | See recent messages, if something's wrong |
 | `sudo pi-home restart` | Restart the app |
-| `sudo pi-home uninstall` | Remove Pi Home. Your files are not touched. |
+| `sudo pi-home uninstall` | Remove Pi Home. Your existing data is not touched. |
 
 ## Settings
 
@@ -136,9 +122,6 @@ Advanced settings live in `/etc/pi-home/pi-home.env`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `PIHOME_STORAGE` | `/mnt/storage` | Folder shown on the Files page |
-| `PIHOME_STORAGE_NAME` | `Storage` | Name used for that folder in the app |
-| `PIHOME_REQUIRE_MOUNT` | `1` if the folder is a mounted drive | Refuse uploads if the drive is unplugged, so files never fill the SD card |
 | `PIHOME_PORT` | `8080` | Local port the app listens on |
 
 Restart after changing them: `sudo pi-home restart`.
@@ -172,7 +155,7 @@ Run `sudo pi-home pin` on the Pi.
 ```
 pi-home/
 ├── app.py              backend
-├── static/             web app (HTML, CSS, JS, icons, PWA files)
+├── static/             web app (HTML, CSS, JS and PWA assets)
 ├── install.sh          installer
 ├── bin/pi-home         helper command
 └── docs/screenshots/

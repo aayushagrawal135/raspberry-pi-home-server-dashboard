@@ -52,7 +52,6 @@
     <nav aria-label="Main" class="nav">
       <div class="nav-label">MENU</div>
       <a href="#/dashboard" data-route="dashboard"><span class="i" data-icon="grid"></span>Dashboard</a>
-      <a href="#/files" data-route="files"><span class="i" data-icon="folder"></span>Files</a>
       <a href="#/ads" data-route="ads"><span class="i" data-icon="shield"></span>Ad blocking</a>
       <a href="#/control" data-route="control"><span class="i" data-icon="power"></span>Control</a>
     </nav>
@@ -75,11 +74,6 @@
         <img class="logo-mark" src="/icons/logo.svg" alt="">
         <span class="tb-brand-text"><strong>Pi Home</strong><span class="tb-status"><span class="dot dot-green" data-online-dot></span><span data-host-line>Connecting…</span></span></span>
       </a>
-      <form class="search" id="search-form" role="search">
-        <span class="i" data-icon="search"></span>
-        <label class="sr-only" for="search-input">Search your files</label>
-        <input id="search-input" type="search" placeholder="Search your files" autocomplete="off">
-      </form>
       <div class="tb-right">
         <div class="bell-wrap">
           <button type="button" class="icon-btn" id="bell" aria-label="Alerts" aria-expanded="false" aria-controls="alerts-pop">
@@ -100,14 +94,11 @@
 
 <nav class="tabs" id="tabs" aria-label="Tabs" hidden>
   <a href="#/dashboard" data-route="dashboard"><span class="tab-pill"><span class="i" data-icon="grid"></span></span>Home</a>
-  <a href="#/files" data-route="files"><span class="tab-pill"><span class="i" data-icon="folder"></span></span>Files</a>
   <a href="#/ads" data-route="ads"><span class="tab-pill"><span class="i" data-icon="shield"></span></span>Ads</a>
   <a href="#/control" data-route="control"><span class="tab-pill"><span class="i" data-icon="power"></span></span>Control</a>
 </nav>
 
 <div id="modal-root"></div>
-<div id="uploads" class="uploads" hidden></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<input type="file" id="file-input" multiple hidden>
 </body>
 </html>

@@ -5,14 +5,9 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const enc = encodeURIComponent;
 
-  const FOLDER = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
-  const FILE = '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>';
   const ICONS = {
     grid: '<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
-    folder: FOLDER,
-    folderPlus: FOLDER + '<path d="M12 10.5v5"/><path d="M9.5 13h5"/>',
     shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
     power: '<path d="M12 2v10"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -20,50 +15,25 @@
     phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
     tablet: '<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M11 18h2"/>',
     laptop: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
     arrow: '<path d="M7 17L17 7"/><path d="M9 7h8v8"/>',
-    upload: '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>',
     download: '<path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>',
     restart: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
-    trash: '<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',
-    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
-    file: FILE,
-    doc: FILE + '<path d="M8 13h8"/><path d="M8 17h5"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
-    video: '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/>',
-    music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
-    archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
-    design: '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h1.5"/>',
     external: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
     play: '<path d="M7 5v14l12-7z"/>',
-    x: '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
   };
   const icon = (n, cls = '') => `<span class="i ${cls}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg></span>`;
 
-  const storageName = () => S.session?.storage_name || 'Storage';
   const fmtNum = (n) => Number(n || 0).toLocaleString();
   const gb = (b) => (b / 1024 ** 3).toFixed(1) + ' GB';
-  function fmtBytes(b) {
-    if (b == null) return '';
-    const u = ['B', 'KB', 'MB', 'GB', 'TB'];
-    let i = 0;
-    while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
-    return (i === 0 ? b : b.toFixed(b < 10 ? 1 : 0)) + ' ' + u[i];
-  }
   function fmtUptime(s) {
     s = Math.floor(s || 0);
     const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
     if (d) return `${d}d ${h}h`;
     if (h) return `${h}h ${m}m`;
     return `${m}m`;
-  }
-  function fmtDate(sec) {
-    const d = new Date(sec * 1000), now = new Date();
-    const t = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    if (d.toDateString() === now.toDateString()) return `Today ${t}`;
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   }
   function timeAgo(iso) {
     const t = Date.parse(iso);
@@ -72,16 +42,6 @@
     if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
     if (s < 86400) return `${Math.round(s / 3600)}h ago`;
     return `${Math.round(s / 86400)}d ago`;
-  }
-  function fileKind(name) {
-    const ext = (name.split('.').pop() || '').toLowerCase();
-    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'bmp', 'tif', 'tiff', 'svg', 'avif'].includes(ext)) return 'image';
-    if (['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v'].includes(ext)) return 'video';
-    if (['mp3', 'wav', 'm4a', 'flac', 'aac', 'ogg'].includes(ext)) return 'music';
-    if (['zip', 'rar', '7z', 'tar', 'gz', 'xz'].includes(ext)) return 'archive';
-    if (['psd', 'ai', 'fig', 'xd', 'sketch', 'kra', 'xcf', 'afdesign', 'afphoto', 'blend', 'indd'].includes(ext)) return 'design';
-    if (['pdf', 'doc', 'docx', 'txt', 'md', 'rtf', 'odt', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'key', 'pages'].includes(ext)) return 'doc';
-    return 'file';
   }
   function setHTML(el, html) {
     if (el && el._h !== html) { el.innerHTML = html; el._h = html; }
@@ -114,8 +74,7 @@
     session: null, unlocked: false, offline: false,
     status: null, pihole: null, piholeErr: null, history: null, historyErr: null,
     devices: null, devicesErr: null, top: null, about: null,
-    files: { path: '', items: null, disk: null, query: '', err: null, loading: false },
-    jobs: {}, uploads: [],
+    jobs: {},
   };
 
   const POLLS = [
@@ -341,7 +300,7 @@
     if (!S.unlocked || hiddenAt) return;
     hiddenAt = Date.now();
     store.set(LEFT_KEY, String(hiddenAt));
-    if (lockAfter() === 0 && Date.now() > leaveOkUntil && !uploading) lockNow();
+    if (lockAfter() === 0 && Date.now() > leaveOkUntil) lockNow();
   }
 
   function onReturn() {
@@ -440,7 +399,7 @@
     mount: () => `
       <div class="page-head dash-head">
         <div><h1>Dashboard</h1><p>Your Raspberry Pi at a glance. Updates every 5 seconds.</p></div>
-        <div class="head-actions"><button type="button" class="btn btn-black" data-action="upload">${icon('upload')}Upload file</button><span id="pause-slot"></span></div>
+        <div class="head-actions"><span id="pause-slot"></span></div>
       </div>
       <div class="dash">
         <article class="card card-dark stat stat-temp" id="d-temp"></article>
@@ -477,10 +436,11 @@
         <div class="big">${mp == null ? '–' : mp + '%'}</div>
         <div class="sub">${m ? `${gb(m.used)} of ${gb(m.total)} · ${gb(m.available)} free` : '&nbsp;'}</div>`);
 
-      const ds = st?.disks?.storage, sd = st?.disks?.sd;
-      setHTML($('#d-storage'), `<div class="card-head"><div class="card-title">${esc(storageName())}</div>${arrow('#/files', 'Open Files')}</div>
-        <div class="big">${ds ? `${(ds.free / 1024 ** 3).toFixed(1)} <small>GB</small>` : '–'}</div>
-        <div class="sub">${!st ? '&nbsp;' : ds ? `free of ${gb(ds.total)}${sd ? ` · SD card ${gb(sd.free)} free` : ''}` : `Drive not connected${sd ? ` · SD card ${gb(sd.free)} free` : ''}`}</div>`);
+      const disk = st?.disks?.root;
+      setHTML($('#d-storage'), `<div class="card-head"><div class="card-title">System disk</div></div>
+        <div class="big">${disk ? `${(disk.free / 1024 ** 3).toFixed(1)} <small>GB</small>` : '–'}</div>
+        <div class="sub">${disk ? `${gb(disk.free)} free of ${gb(disk.total)}` : '&nbsp;'}</div>
+        <div class="bar"><span class="${disk && disk.used / disk.total > 0.9 ? 'danger' : ''}" style="width:${disk ? Math.round((disk.used / disk.total) * 100) : 0}%"></span></div>`);
 
       setHTML($('#d-chart'), `<div class="card-head"><div class="card-title">Ads blocked this week</div><div class="card-note">${ph ? `${fmtNum(ph.domains)} domains on blocklist` : ''}</div></div>
         ${S.history ? chartHTML(S.history) : `<div class="empty">${esc(S.historyErr || 'Loading…')}</div>`}`);
@@ -538,98 +498,6 @@
         </div>`);
     },
   };
-
-  views.files = {
-    title: 'Files',
-    mount: () => `
-      <div class="page-head">
-        <div><h1>Files</h1><p>Everything in ${esc(storageName())}, on your Pi.</p></div>
-        <div class="head-actions">
-          <button type="button" class="btn btn-black" data-action="upload">${icon('upload')}Upload</button>
-          <button type="button" class="btn btn-outline" data-action="new-folder">${icon('folderPlus')}New folder</button>
-        </div>
-      </div>
-      <form class="search only-small" id="files-search" role="search">
-        ${icon('search')}<label class="sr-only" for="files-q">Search your files</label>
-        <input id="files-q" type="search" placeholder="Search your files" autocomplete="off">
-      </form>
-      <div class="files-bar"><div class="crumbs" id="crumbs"></div><div class="storage-line" id="storage-line"></div></div>
-      <div id="file-list"></div>`,
-    enter(params) {
-      const q = params.get('q') || '';
-      const path = params.get('path') || '';
-      const changed = q !== S.files.query || path !== S.files.path || !S.files.items;
-      S.files.query = q;
-      S.files.path = path;
-      const field = $('#files-q');
-      if (field && field.value !== q) field.value = q;
-      if (changed) loadFiles();
-    },
-    update() {
-      const f = S.files;
-
-      let crumbs;
-      if (f.query) {
-        crumbs = `<span>Results for “${esc(f.query)}”</span><button type="button" data-action="clear-search">Clear</button>`;
-      } else {
-        const parts = f.path ? f.path.split('/') : [];
-        crumbs = `<button type="button" data-action="open-dir" data-path="" ${parts.length ? '' : 'aria-current="page"'}>${esc(storageName())}</button>` +
-          parts.map((p, i) => `<span class="crumb-sep">/</span><button type="button" data-action="open-dir" data-path="${esc(parts.slice(0, i + 1).join('/'))}" ${i === parts.length - 1 ? 'aria-current="page"' : ''}>${esc(p)}</button>`).join('');
-      }
-      setHTML($('#crumbs'), crumbs);
-      const d = f.disk || S.status?.disks?.storage;
-      setHTML($('#storage-line'), d ? `<div class="bar"><span class="${d.used / d.total > 0.9 ? 'danger' : ''}" style="width:${Math.round((d.used / d.total) * 100)}%"></span></div><span>${gb(d.free)} free of ${gb(d.total)}</span>` : '');
-
-      if (f.err) { setHTML($('#file-list'), `<div class="card"><div class="empty">${esc(f.err)}</div></div>`); return; }
-      if (!f.items) { setHTML($('#file-list'), '<div class="card"><div class="empty">Loading…</div></div>'); return; }
-      if (!f.items.length) {
-        setHTML($('#file-list'), `<div class="card" style="align-items:center;text-align:center;padding:40px 20px">
-          <div class="file-icon folder" style="width:56px;height:56px">${icon('folder', 'i-lg')}</div>
-          <div class="card-title" style="margin-top:14px">${f.query ? 'Nothing found' : 'This folder is empty'}</div>
-          <div class="card-note" style="margin-top:4px">${f.query ? 'Try a shorter word.' : 'Upload files here, or drop them onto this page.'}</div></div>`);
-        return;
-      }
-      const rows = f.items.map((it) => {
-        const kind = it.dir ? 'folder' : fileKind(it.name);
-        const folderOf = it.path.includes('/') ? it.path.slice(0, it.path.lastIndexOf('/')) : storageName();
-        const sub = f.query ? esc(folderOf) : it.dir ? fmtDate(it.mtime) : `${fmtBytes(it.size)} · ${fmtDate(it.mtime)}`;
-        const label = `<span class="file-icon ${it.dir ? 'folder' : ''}">${icon(kind)}</span><span style="min-width:0"><div class="file-name">${esc(it.name)}</div><div class="file-sub">${sub}</div></span>`;
-        const open = it.dir
-          ? `<button type="button" class="file-open" data-action="open-dir" data-path="${esc(it.path)}">${label}</button>`
-          : `<a class="file-open" href="/api/file?path=${enc(it.path)}" target="_blank" rel="noopener">${label}</a>`;
-        return `<div class="file-row">${open}
-          <div class="file-meta">${f.query ? esc(folderOf) : it.dir ? '—' : fmtBytes(it.size)}</div>
-          <div class="file-meta">${fmtDate(it.mtime)}</div>
-          <div class="file-actions">
-            ${it.dir ? '' : `<a class="icon-btn icon-btn-sm" href="/api/file?path=${enc(it.path)}&dl=1" download aria-label="Download ${esc(it.name)}">${icon('download')}</a>`}
-            <button type="button" class="icon-btn icon-btn-sm" data-action="rename" data-path="${esc(it.path)}" data-name="${esc(it.name)}" aria-label="Rename ${esc(it.name)}">${icon('edit')}</button>
-            <button type="button" class="icon-btn icon-btn-sm danger" data-action="delete" data-path="${esc(it.path)}" data-name="${esc(it.name)}" data-dir="${it.dir ? 1 : 0}" aria-label="Delete ${esc(it.name)}">${icon('trash')}</button>
-          </div></div>`;
-      }).join('');
-      setHTML($('#file-list'), `<div class="file-list"><div class="file-row head"><span>NAME</span><span>${f.query ? 'FOLDER' : 'SIZE'}</span><span>MODIFIED</span><span></span></div>${rows}</div>
-        ${f.more ? '<div class="empty">Showing the first 200 matches.</div>' : ''}`);
-    },
-  };
-
-  async function loadFiles() {
-    const f = S.files;
-    const want = { path: f.path, query: f.query };
-    f.err = null;
-    if (f.items === null || f.loading) refresh();
-    f.loading = true;
-    try {
-      const data = f.query ? await api(`/api/files/search?q=${enc(f.query)}`) : await api(`/api/files?path=${enc(f.path)}`);
-      if (want.path !== f.path || want.query !== f.query) return;
-      f.items = data.items;
-      f.more = !!data.more;
-      if (data.disk) f.disk = data.disk;
-    } catch (e) {
-      if (e.status === 401) return;
-      f.items = [];
-      f.err = e.message;
-    } finally { f.loading = false; }
-    refresh();
-  }
 
   views.ads = {
     title: 'Ad blocking',
@@ -815,77 +683,8 @@
     if (S.jobs[name]?.running) watchJob(name);
   }
 
-  let uploading = false, uploadsHideTimer = null;
-
-  function queueUploads(fileList, dir) {
-    const files = [...fileList].filter((f) => f.size > 0 || f.type);
-    if (!files.length) return;
-    files.forEach((file) => S.uploads.push({ file, dir, loaded: 0, state: 'waiting', error: '' }));
-    renderUploads();
-    if (!uploading) runUploads();
-  }
-
-  function renderUploads() {
-    const box = $('#uploads');
-    const list = S.uploads;
-    if (!list.length) { box.hidden = true; return; }
-    box.hidden = false;
-    const done = list.filter((u) => u.state === 'done').length;
-    const failed = list.filter((u) => u.state === 'error').length;
-    const active = list.some((u) => u.state === 'waiting' || u.state === 'sending');
-    box.innerHTML = `<div class="up-head"><span>${active ? `Uploading ${done + 1} of ${list.length}` : `Uploaded ${done} of ${list.length}`}${failed ? ` · ${failed} failed` : ''}</span>
-      ${active ? '' : `<button type="button" class="icon-btn icon-btn-sm" data-action="close-uploads" aria-label="Close">${icon('x')}</button>`}</div>
-      ${list.slice(-6).map((u) => {
-        const pct = u.state === 'done' ? 100 : Math.round((u.loaded / (u.file.size || 1)) * 100);
-        const right = u.state === 'done' ? 'Done' : u.state === 'error' ? 'Failed' : u.state === 'sending' ? `${pct}%` : 'Waiting';
-        return `<div class="up-item"><div class="up-name"><span>${esc(u.file.name)}</span><span class="card-note">${right}</span></div>
-          ${u.error ? `<div class="form-msg error" style="margin:2px 0 0;min-height:0">${esc(u.error)}</div>` : `<div class="bar"><span class="${u.state === 'error' ? 'danger' : ''}" style="width:${pct}%"></span></div>`}</div>`;
-      }).join('')}`;
-  }
-
-  function sendFile(u) {
-    return new Promise((resolve, reject) => {
-      const x = new XMLHttpRequest();
-      x.open('PUT', `/api/upload?path=${enc(u.dir)}&name=${enc(u.file.name)}`);
-      x.setRequestHeader('X-Pi-Home', '1');
-      x.setRequestHeader('Content-Type', 'application/octet-stream');
-      let last = 0;
-      x.upload.onprogress = (e) => { u.loaded = e.loaded; if (Date.now() - last > 200) { last = Date.now(); renderUploads(); } };
-      x.onload = () => {
-        if (x.status >= 200 && x.status < 300) return resolve();
-        let msg = '';
-        try { msg = JSON.parse(x.responseText).error; } catch (e) {}
-        if (x.status === 401) showLock();
-        reject(new Error(msg || 'Upload failed.'));
-      };
-      x.onerror = () => reject(new Error("Can't reach your Pi."));
-      x.send(u.file);
-    });
-  }
-
-  async function runUploads() {
-    uploading = true;
-    clearTimeout(uploadsHideTimer);
-    for (const u of S.uploads) {
-      if (u.state !== 'waiting') continue;
-      u.state = 'sending'; renderUploads();
-      try { await sendFile(u); u.state = 'done'; } catch (e) { u.state = 'error'; u.error = e.message; }
-      renderUploads();
-    }
-    uploading = false;
-    const failed = S.uploads.filter((u) => u.state === 'error').length;
-    const ok = S.uploads.filter((u) => u.state === 'done').length;
-    if (ok) toast(`${ok} file${ok === 1 ? '' : 's'} saved to ${storageName()}.`);
-    if (current === 'files') loadFiles();
-    kick('status');
-    if (!failed) uploadsHideTimer = setTimeout(() => { S.uploads = []; renderUploads(); }, 3500);
-    if (document.hidden && lockAfter() === 0 && Date.now() > leaveOkUntil) lockNow();
-  }
-
   const actions = {
     lock: async () => { try { await api('/api/lock', { method: 'POST' }); } catch (e) {} showLock(); },
-    upload: () => { allowLeave(); $('#file-input').click(); },
-    'close-uploads': () => { S.uploads = []; renderUploads(); },
     'install-help': async () => {
       if (installPrompt) { installPrompt.prompt(); installPrompt = null; return; }
       await modal({
@@ -909,21 +708,6 @@
       refresh();
       toast('Photo removed.');
     },
-    'open-dir': (el) => { location.hash = `#/files?path=${enc(el.dataset.path)}`; },
-    'clear-search': () => { const s = $('#search-input'); if (s) s.value = ''; location.hash = `#/files?path=${enc(S.files.lastPath || '')}`; },
-    'new-folder': () => modal({
-      title: 'New folder', input: { label: 'Folder name', value: '' }, confirm: 'Create',
-      onConfirm: async (name) => { await api('/api/mkdir', { method: 'POST', body: { path: S.files.query ? '' : S.files.path, name } }); toast('Folder created.'); loadFiles(); },
-    }),
-    rename: (el) => modal({
-      title: 'Rename', input: { label: 'New name', value: el.dataset.name }, confirm: 'Rename',
-      onConfirm: async (name) => { if (name === el.dataset.name) return; await api('/api/files/rename', { method: 'POST', body: { path: el.dataset.path, name } }); toast('Renamed.'); loadFiles(); },
-    }),
-    delete: (el) => withPin({
-      title: `Delete “${el.dataset.name}”?`,
-      text: el.dataset.dir === '1' ? `This folder and everything inside it will be deleted from ${storageName()}. This can't be undone.` : `It will be deleted from ${storageName()}. This can't be undone.`,
-      confirm: 'Delete', variant: 'red',
-    }, async (pin) => { await api('/api/files/delete', { method: 'POST', body: { path: el.dataset.path, pin } }); toast('Deleted.'); loadFiles(); kick('status'); }),
     'toggle-pause': async () => {
       if (!S.pihole) return;
       return S.pihole.blocking ? setBlocking(false, 5) : setBlocking(true);
@@ -996,7 +780,7 @@
   }
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('a[target="_blank"], a[download]')) allowLeave();
+    if (e.target.closest('a[target="_blank"]')) allowLeave();
     const el = e.target.closest('[data-action]');
     if (el && actions[el.dataset.action] && !el.disabled) {
       e.preventDefault();
@@ -1032,11 +816,6 @@
 
     $('#bell').addEventListener('click', () => toggleAlerts());
 
-    $('#search-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const q = $('#search-input').value.trim();
-      if (q) { if (!S.files.query) S.files.lastPath = S.files.path; location.hash = `#/files?q=${enc(q)}`; }
-    });
     view.addEventListener('change', (e) => {
       if (e.target.id === 'photo-input' && e.target.files[0]) { savePhoto(e.target.files[0]); e.target.value = ''; }
     });
@@ -1054,12 +833,6 @@
         } catch (err) { if (err.status !== 401) toast(err.message, 'error'); }
         return;
       }
-      if (e.target.id === 'files-search') {
-        e.preventDefault();
-        const q = $('#files-q').value.trim();
-        if (!S.files.query) S.files.lastPath = S.files.path;
-        location.hash = q ? `#/files?q=${enc(q)}` : `#/files?path=${enc(S.files.lastPath || '')}`;
-      }
       if (e.target.id === 'pin-form') {
         e.preventDefault();
         const msg = $('#pin-msg');
@@ -1074,34 +847,6 @@
           msg.className = 'form-msg ok'; msg.textContent = 'New PIN saved.';
         } catch (err) { if (err.status !== 401) msg.textContent = err.message; }
       }
-    });
-
-    $('#file-input').addEventListener('change', (e) => {
-      const dir = current === 'files' && !S.files.query ? S.files.path : '';
-      queueUploads(e.target.files, dir);
-      e.target.value = '';
-    });
-
-    let dragDepth = 0, dropEl = null;
-    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
-    window.addEventListener('dragenter', (e) => {
-      if (!hasFiles(e) || current !== 'files' || !S.unlocked) return;
-      dragDepth++;
-      if (!dropEl) {
-        dropEl = document.createElement('div');
-        dropEl.className = 'drop';
-        dropEl.innerHTML = `<div class="drop-box">${icon('upload')}<div>Drop to upload to ${esc(S.files.path ? S.files.path.split('/').pop() : storageName())}</div></div>`;
-        document.body.append(dropEl);
-      }
-    });
-    window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth && dropEl) { dropEl.remove(); dropEl = null; } });
-    window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
-    window.addEventListener('drop', (e) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      dragDepth = 0;
-      if (dropEl) { dropEl.remove(); dropEl = null; }
-      if (current === 'files' && S.unlocked) queueUploads(e.dataTransfer.files, S.files.query ? '' : S.files.path);
     });
 
     const touch = () => {

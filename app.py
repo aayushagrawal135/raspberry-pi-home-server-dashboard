@@ -28,9 +28,6 @@ VERSION = "1.0.0"
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
 CONFIG_PATH = Path(os.environ.get("PIHOME_CONFIG", "/etc/pi-home/config.json"))
-STORAGE = Path(os.environ.get("PIHOME_STORAGE", "/mnt/storage")).resolve()
-STORAGE_NAME = os.environ.get("PIHOME_STORAGE_NAME", "Storage")
-REQUIRE_MOUNT = os.environ.get("PIHOME_REQUIRE_MOUNT", "1") == "1"
 HOST = os.environ.get("PIHOME_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PIHOME_PORT", "8080"))
 PIHOLE_API = os.environ.get("PIHOME_PIHOLE_API", "http://127.0.0.1/api")
@@ -40,7 +37,6 @@ SECURE_COOKIE = os.environ.get("PIHOME_SECURE_COOKIE", "1") == "1"
 SERVICES = [
     ("Pi-hole", "pihole-FTL", True),
     ("Tailscale", "tailscaled", True),
-    ("File sharing", "smbd", True),
     ("Firewall", "ufw", False),
     ("Auto-updates", "unattended-upgrades", False),
 ]
@@ -117,7 +113,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Strict",
     SESSION_COOKIE_SECURE=SECURE_COOKIE,
-    MAX_CONTENT_LENGTH=64 * 1024 ** 3,
+    MAX_CONTENT_LENGTH=3 * 1024 ** 2,
 )
 app.json.sort_keys = False
 
@@ -214,7 +210,7 @@ def headers(resp):
             "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; "
             "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
         )
-    if request.path.startswith("/api/") and request.path != "/api/file":
+    if request.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -233,7 +229,6 @@ def session_info():
         name=CFG.get("name", ""),
         avatar=CFG.get("avatar_v") if AVATAR_PATH.exists() else None,
         lock_after=CFG.get("lock_after", 0),
-        storage_name=STORAGE_NAME,
         version=VERSION,
     )
 
@@ -384,10 +379,6 @@ def disk(path):
         return None
 
 
-def storage_ready():
-    return STORAGE.is_dir() and (os.path.ismount(STORAGE) or not REQUIRE_MOUNT)
-
-
 def temperature():
     t = read("/sys/class/thermal/thermal_zone0/temp")
     return round(int(t) / 1000, 1) if t.lstrip("-").isdigit() else None
@@ -441,12 +432,9 @@ def alerts_for(temp, power, services, disks, updates):
     for s in services:
         if not s["active"]:
             items.append({"level": "danger", "text": f"{s['name']} is stopped."})
-    if disks.get("storage") is None:
-        items.append({"level": "warn", "text": f"The {STORAGE_NAME} drive is not connected."})
-    for key, label in (("sd", "SD card"), ("storage", STORAGE_NAME)):
-        d = disks.get(key)
-        if d and d["total"] and d["used"] / d["total"] > 0.9:
-            items.append({"level": "warn", "text": f"{label} is almost full."})
+    root = disks.get("root")
+    if root and root["total"] and root["used"] / root["total"] > 0.9:
+        items.append({"level": "warn", "text": "The system disk is almost full."})
     if updates:
         items.append({"level": "info", "text": f"{updates} update{'s' if updates != 1 else ''} available."})
     return items
@@ -457,7 +445,7 @@ def status():
     temp = temperature()
     power = power_state()
     services = service_states()
-    disks = {"sd": disk("/"), "storage": disk(STORAGE) if storage_ready() else None}
+    disks = {"root": disk("/")}
     return jsonify(
         temp=temp,
         cpu=_cpu["pct"],
@@ -643,180 +631,6 @@ def devices():
         _cache.pop("devices", None)
         abort(502, "Tailscale isn't answering.")
     return jsonify(result)
-
-
-NAME_BAD = re.compile(r"[\x00/\\]")
-
-
-def need_storage():
-    if not storage_ready():
-        abort(503, f"The {STORAGE_NAME} drive isn't connected.")
-
-
-def safe_path(rel):
-    need_storage()
-    p = (STORAGE / str(rel or "").lstrip("/")).resolve()
-    if p != STORAGE and STORAGE not in p.parents:
-        abort(400, f"That path is outside {STORAGE_NAME}.")
-    return p
-
-
-def rel_path(p):
-    return "" if p == STORAGE else p.relative_to(STORAGE).as_posix()
-
-
-def clean_name(name):
-    name = str(name or "").strip()
-    if not name or name in (".", "..") or NAME_BAD.search(name) or len(name.encode()) > 255:
-        abort(400, "That name can't be used.")
-    return name
-
-
-def give_to_owner(p):
-    try:
-        st = STORAGE.stat()
-        os.chown(p, st.st_uid, st.st_gid)
-    except Exception:
-        pass
-
-
-def entry(p):
-    st = p.stat()
-    return {"name": p.name, "path": rel_path(p), "dir": p.is_dir(),
-            "size": st.st_size if p.is_file() else None, "mtime": int(st.st_mtime)}
-
-
-def visible(p):
-    return not p.name.startswith(".") and p.name != "lost+found"
-
-
-@app.get("/api/files")
-def list_files():
-    p = safe_path(request.args.get("path", ""))
-    if not p.is_dir():
-        abort(404, "Folder not found.")
-    items = []
-    for e in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())):
-        if visible(e):
-            try:
-                items.append(entry(e))
-            except OSError:
-                continue
-    return jsonify(path=rel_path(p), items=items, disk=disk(STORAGE))
-
-
-@app.get("/api/files/search")
-def search_files():
-    need_storage()
-    q = request.args.get("q", "").strip().casefold()
-    if not q:
-        return jsonify(items=[])
-    found = []
-    for root, dirs, files in os.walk(STORAGE):
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != "lost+found")
-        for name in sorted(dirs + files):
-            if q in name.casefold() and not name.startswith("."):
-                try:
-                    found.append(entry(Path(root) / name))
-                except OSError:
-                    continue
-                if len(found) >= 200:
-                    return jsonify(items=found, more=True)
-    return jsonify(items=found, more=False)
-
-
-ACTIVE_TYPES = {".html", ".htm", ".xhtml", ".svg", ".svgz", ".xml", ".js", ".mjs"}
-
-
-@app.get("/api/file")
-def get_file():
-    p = safe_path(request.args.get("path", ""))
-    if not p.is_file():
-        abort(404, "File not found.")
-    download = request.args.get("dl") == "1" or p.suffix.lower() in ACTIVE_TYPES
-    resp = send_file(p, as_attachment=download, download_name=p.name, conditional=True, max_age=0)
-    resp.headers["Cache-Control"] = "private, no-cache"
-    return resp
-
-
-def unique_child(folder, name):
-    dest = folder / name
-    stem, suffix = Path(name).stem, Path(name).suffix
-    n = 1
-    while dest.exists():
-        dest = folder / f"{stem} ({n}){suffix}"
-        n += 1
-    return dest
-
-
-@app.put("/api/upload")
-def upload():
-    folder = safe_path(request.args.get("path", ""))
-    if not folder.is_dir():
-        abort(404, "Folder not found.")
-    name = clean_name(request.args.get("name"))
-    size = request.content_length
-    free = shutil.disk_usage(folder).free
-    if size and size > free - 50 * 1024 ** 2:
-        abort(507, f"Not enough space on {STORAGE_NAME}.")
-    dest = unique_child(folder, name)
-    part = folder / f".{dest.name}.part-{secrets.token_hex(4)}"
-    try:
-        with open(part, "wb") as out:
-            while True:
-                chunk = request.stream.read(1024 * 1024)
-                if not chunk:
-                    break
-                out.write(chunk)
-        if size is not None and part.stat().st_size != size:
-            raise OSError("upload was cut off")
-        os.replace(part, dest)
-    except Exception:
-        part.unlink(missing_ok=True)
-        abort(500, "The upload didn't finish. Please try again.")
-    give_to_owner(dest)
-    return jsonify(ok=True, item=entry(dest))
-
-
-@app.post("/api/mkdir")
-def mkdir():
-    data = request.get_json(silent=True) or {}
-    parent = safe_path(data.get("path", ""))
-    dest = parent / clean_name(data.get("name"))
-    if dest.exists():
-        abort(409, "Something with that name is already here.")
-    dest.mkdir()
-    give_to_owner(dest)
-    return jsonify(ok=True)
-
-
-@app.post("/api/files/rename")
-def rename():
-    data = request.get_json(silent=True) or {}
-    src = safe_path(data.get("path", ""))
-    if src == STORAGE or not src.exists():
-        abort(404, "Not found.")
-    dest = src.parent / clean_name(data.get("name"))
-    if dest.exists():
-        abort(409, "Something with that name is already here.")
-    src.rename(dest)
-    return jsonify(ok=True)
-
-
-@app.post("/api/files/delete")
-def delete_file():
-    data = request.get_json(silent=True) or {}
-    require_pin(str(data.get("pin", "")))
-    p = safe_path(data.get("path", ""))
-    if p == STORAGE:
-        abort(400, f"{STORAGE_NAME} itself can't be deleted.")
-    if p.is_dir() and not p.is_symlink():
-        shutil.rmtree(p)
-    elif p.exists() or p.is_symlink():
-        p.unlink()
-    else:
-        abort(404, "Not found.")
-    return jsonify(ok=True)
 
 
 def later(cmd, delay=1.5):
