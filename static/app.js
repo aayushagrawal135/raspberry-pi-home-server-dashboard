@@ -1,6 +1,7 @@
 'use strict';
 (() => {
-
+  const appUrl = (path) =>
+    new URL(String(path).replace(/^\/+/, ''), document.baseURI).toString();
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +57,7 @@
     const opts = { method, headers, credentials: 'same-origin', cache: 'no-store' };
     if (body !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     let res;
-    try { res = await fetch(path, opts); } catch (e) { setOffline(true); throw new ApiError("Can't reach your Pi.", 0); }
+    try { res = await fetch(appUrl(path), opts); } catch (e) { setOffline(true); throw new ApiError("Can't reach your Pi.", 0); }
     setOffline(false);
     let data = {};
     try { data = await res.json(); } catch (e) {}
@@ -116,11 +117,13 @@
   function refreshChrome() {
     const name = S.session?.name || '';
     const av = S.session?.avatar;
-    const avatarHTML = av ? `<img src="/api/avatar?v=${av}" alt="">` : esc(initials(name).toUpperCase() || 'PH');
+    const avatarHTML = av
+      ? `<img src="${appUrl("/api/avatar")}?v=${av}" alt="">`
+      : esc(initials(name).toUpperCase() || "PH");
     $$('[data-avatar]').forEach((el) => setHTML(el, avatarHTML));
     const lockPhoto = $('#lock-photo');
     lockPhoto.classList.toggle('is-photo', !!av);
-    setHTML(lockPhoto, av ? `<img src="/api/avatar?v=${av}" alt="">` : '<img src="/icons/logo.svg" alt="">');
+    setHTML(lockPhoto, av ? `<img src="${appUrl("/api/avatar")}?v=${av}" alt="">` : `<img src="${appUrl("/icons/logo.svg")}" alt="">`);
     $('#lock-title').textContent = av && name ? `Hi, ${name.split(' ')[0]}` : 'Pi Home';
     $$('[data-user-name]').forEach((el) => { el.textContent = name.split(' ')[0] || 'Pi Home'; });
     const st = S.status;
@@ -292,7 +295,7 @@
 
   function lockNow() {
     if (!S.unlocked) return;
-    try { fetch('/api/lock', { method: 'POST', headers: { 'X-Pi-Home': '1' }, keepalive: true, credentials: 'same-origin' }).catch(() => {}); } catch (e) {}
+    try { fetch(appUrl('/api/lock'), { method: 'POST', headers: { 'X-Pi-Home': '1' }, keepalive: true, credentials: 'same-origin' }).catch(() => {}); } catch (e) {}
     showLock();
   }
 
@@ -722,7 +725,7 @@
       overlay('Restarting your Pi…', 'This page reconnects by itself in about a minute.');
       await sleep(15000);
       for (;;) {
-        try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok) { location.reload(); return; } } catch (e) {}
+        try { const r = await fetch(appUrl('/api/ping'), { cache: 'no-store' }); if (r.ok) { location.reload(); return; } } catch (e) {}
         await sleep(3000);
       }
     },
@@ -761,7 +764,7 @@
   async function savePhoto(file) {
     try {
       const blob = await squarePhoto(file);
-      const res = await fetch('/api/avatar', { method: 'PUT', headers: { 'X-Pi-Home': '1', 'Content-Type': 'image/jpeg' }, body: blob, credentials: 'same-origin' });
+      const res = await fetch(appUrl('/api/avatar'), { method: 'PUT', headers: { 'X-Pi-Home': '1', 'Content-Type': 'image/jpeg' }, body: blob, credentials: 'same-origin' });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { showLock(); return; }
       if (!res.ok) throw new Error(data.error || 'The photo didn\'t save.');
@@ -860,7 +863,11 @@
     if (standalone) $('#install-card').hidden = true;
 
     if ('serviceWorker' in navigator && window.isSecureContext) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker
+        .register(appUrl("/sw.js"), {
+          scope: appUrl("/"),
+        })
+        .catch(() => {});
     }
   }
 
@@ -881,7 +888,7 @@
 
     const leftAt = Number(store.get(LEFT_KEY) || 0);
     if (S.session.unlocked && (lockAfter() === 0 || (leftAt && Date.now() - leftAt > lockAfter() * 1000))) {
-      try { fetch('/api/lock', { method: 'POST', headers: { 'X-Pi-Home': '1' }, keepalive: true }).catch(() => {}); } catch (e) {}
+      try { fetch(appUrl('/api/lock'), { method: 'POST', headers: { 'X-Pi-Home': '1' }, keepalive: true }).catch(() => {}); } catch (e) {}
       S.session.unlocked = false;
     }
     store.del(LEFT_KEY);

@@ -5,7 +5,21 @@ APP_DIR=/opt/pi-home
 CONF_DIR=/etc/pi-home
 ENV_FILE=$CONF_DIR/pi-home.env
 SERVICE=/etc/systemd/system/pi-home.service
-PORT="${PIHOME_PORT:-8080}"
+PORT="${PIHOME_PORT:-8081}"
+
+ENV_FILE="$CONF_DIR/pi-home.env"
+
+# Preserve the existing bind address across reinstalls.
+if [[ -n "${PIHOME_HOST:-}" ]]; then
+  HOST="$PIHOME_HOST"
+elif [[ -f "$ENV_FILE" ]]; then
+  HOST="$(sed -n 's/^PIHOME_HOST=//p' "$ENV_FILE" | tail -n 1)"
+else
+  HOST=""
+fi
+
+HOST="${HOST:-127.0.0.1}"
+
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 b() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -43,7 +57,11 @@ cat > "$ENV_FILE" <<EOF
 PIHOME_CONFIG=$CONF_DIR/config.json
 PIHOME_PORT=$PORT
 PYTHONUNBUFFERED=1
+PIHOME_HOST=$HOST
 EOF
+
+ok "Pi Home bind address: $HOST:$PORT"
+
 chmod 600 "$ENV_FILE"
 ok "Installed in $APP_DIR"
 
@@ -82,6 +100,9 @@ for _ in $(seq 1 30); do
 done
 curl -fsS "http://127.0.0.1:$PORT/api/ping" >/dev/null 2>&1 || fail "Pi Home didn't start. See what happened with:  pi-home logs"
 ok "Pi Home is running and starts by itself after every reboot"
+
+exit 0
+
 
 b "5/5  Your private link (Tailscale)"
 if ! command -v tailscale >/dev/null || ! tailscale status >/dev/null 2>&1; then

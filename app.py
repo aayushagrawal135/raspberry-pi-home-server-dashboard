@@ -23,13 +23,21 @@ from pathlib import Path
 from flask import Flask, Response, abort, jsonify, request, send_file, session
 from werkzeug.exceptions import HTTPException
 
+PI_HOME_PREFIX = os.environ.get("PI_HOME_PREFIX", "").strip().rstrip("/")
+
+if PI_HOME_PREFIX and not PI_HOME_PREFIX.startswith("/"):
+    PI_HOME_PREFIX = "/" + PI_HOME_PREFIX
+
+if any(c in PI_HOME_PREFIX for c in ("?", "#")):
+    raise ValueError("PI_HOME_PREFIX must be a URL path")
+
 VERSION = "1.0.0"
 
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
 CONFIG_PATH = Path(os.environ.get("PIHOME_CONFIG", "/etc/pi-home/config.json"))
 HOST = os.environ.get("PIHOME_HOST", "127.0.0.1")
-PORT = int(os.environ.get("PIHOME_PORT", "8080"))
+PORT = int(os.environ.get("PIHOME_PORT", "8081"))
 PIHOLE_API = os.environ.get("PIHOME_PIHOLE_API", "http://127.0.0.1/api")
 PIHOLE_PW_FILE = Path(os.environ.get("PIHOME_PIHOLE_PW_FILE", "/etc/pihole/cli_pw"))
 SECURE_COOKIE = os.environ.get("PIHOME_SECURE_COOKIE", "1") == "1"
@@ -107,6 +115,30 @@ def valid_new_pin(pin):
 
 
 app = Flask(__name__, static_folder=None)
+
+class PrefixMiddleware:
+    def __init__(self, app, prefix=""):
+        self.app = app
+        self.prefix = prefix
+
+    def __call__(self, environ, start_response):
+        if not self.prefix:
+            return self.app(environ, start_response)
+
+        path = environ.get("PATH_INFO", "")
+
+        if path == self.prefix or path.startswith(self.prefix + "/"):
+            environ["SCRIPT_NAME"] = self.prefix
+            environ["PATH_INFO"] = path[len(self.prefix):] or "/"
+
+        return self.app(environ, start_response)
+
+
+app.wsgi_app = PrefixMiddleware(app.wsgi_app, PI_HOME_PREFIX)
+
+app.config["APPLICATION_ROOT"] = PI_HOME_PREFIX or "/"
+app.config["SESSION_COOKIE_PATH"] = PI_HOME_PREFIX or "/"
+
 app.secret_key = CFG["secret_key"]
 app.config.update(
     SESSION_COOKIE_NAME="pihome",
@@ -739,7 +771,12 @@ def about():
 
 
 def shell_file(name, mimetype):
-    text = (STATIC / name).read_text().replace("__VERSION__", VERSION)
+    text = (
+        (STATIC / name)
+        .read_text()
+        .replace("__VERSION__", VERSION)
+        .replace("__BASE_PATH__", PI_HOME_PREFIX)
+    )
     resp = Response(text, mimetype=mimetype)
     resp.headers["Cache-Control"] = "no-cache"
     return resp
